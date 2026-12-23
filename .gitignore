@@ -1,3 +1,4 @@
 build/
 parts/
 .DS_Store
+boot.txt
