@@ -14,11 +14,11 @@ final class MissingView: UIView {
     }
 
     /// The next reminder, because the phone still rings without the Pi.
-    var next: Alarms.Alarm? {
+    var upcoming: Alarms.Alarm? {
         didSet {
-            guard let next = next else { return reminder.text = nil }
-            let day = Date(timeIntervalSince1970: next.due)
-            reminder.text = "Still set: \(next.label), " + day.formatted(date: Calendar.current.isDateInToday(day) ? .omitted : .abbreviated, time: .shortened)
+            guard let alarm = upcoming else { return reminder.text = nil }
+            let day = Date(timeIntervalSince1970: alarm.due)
+            reminder.text = "Still set: \(alarm.label), " + day.formatted(date: Calendar.current.isDateInToday(day) ? .omitted : .abbreviated, time: .shortened)
         }
     }
 

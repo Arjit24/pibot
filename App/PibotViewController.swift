@@ -143,7 +143,7 @@ final class PibotViewController: UIViewController {
         phone.restoreBrightness()
         missing.isLooking = false
         missing.isHidden = false
-        missing.next = alarms.next
+        missing.upcoming = alarms.next
         if !alarms.ringing.isEmpty { rang(alarms.ringing) }
         retry?.invalidate()
         retry = Timer.scheduledTimer(
@@ -188,7 +188,7 @@ final class PibotViewController: UIViewController {
         sounds.quieter(false)
         if !ring.isHidden { phone.restoreBrightness() }
         ring.isHidden = true
-        missing.next = alarms.next
+        missing.upcoming = alarms.next
     }
 
     // MARK: Files
