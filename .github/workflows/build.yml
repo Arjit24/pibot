@@ -1,0 +1,28 @@
+name: Build Nori
+
+# Only by hand, so it never uses build time by itself.
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26 # has Xcode 26, the last one that can target iOS 16 phones
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: xcodebuild -version
+      - run: ./build.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Nori
+          path: build/Nori.ipa
+          if-no-files-found: error
+          retention-days: 1

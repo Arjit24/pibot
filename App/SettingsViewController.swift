@@ -1,0 +1,133 @@
+import AVFoundation
+import UIKit
+
+/// Choose who speaks for Nori, and where the Pi is.
+final class SettingsViewController: UITableViewController {
+    /// Called when the screen closes. True when the address was changed.
+    var onClose: ((Bool) -> Void)?
+
+    private enum Section: Int, CaseIterable { case voices, pi, address }
+
+    private let speaker: Speaker
+    private let voices = Speaker.voices
+    private var addressChanged = false
+
+    init(speaker: Speaker) {
+        self.speaker = speaker
+        super.init(style: .insetGrouped)
+        title = "Nori settings"
+        navigationItem.rightBarButtonItem = UIBarButtonItem(
+            systemItem: .done, primaryAction: UIAction { [weak self] _ in self?.dismiss(animated: true) })
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("not used") }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        // Runs for Done and for a swipe down, but not when a pop-up covers the screen.
+        if navigationController?.isBeingDismissed ?? true { onClose?(addressChanged) }
+    }
+
+    // MARK: Table
+
+    override func numberOfSections(in tableView: UITableView) -> Int { Section.allCases.count }
+
+    override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
+        Section(rawValue: section) == .voices ? voices.count : 1
+    }
+
+    override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
+        switch Section(rawValue: section) {
+        case .voices: return "iPhone voices"
+        case .pi: return "Pi voice"
+        case .address: return "AI Box address"
+        case nil: return nil
+        }
+    }
+
+    override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
+        switch Section(rawValue: section) {
+        case .voices:
+            return "Tap one to hear it. For better ones, download an Enhanced or Premium voice in "
+                + "Settings > Accessibility > Spoken Content > Voices."
+        case .pi:
+            return "The Pi makes the sound, which gives it more work. Choose which one under Change look."
+        default: return nil
+        }
+    }
+
+    override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        let cell = UITableViewCell(style: .default, reuseIdentifier: nil)
+        var content = UIListContentConfiguration.subtitleCell()
+        let usesPi = Settings.voice == Settings.piVoice
+
+        switch Section(rawValue: indexPath.section) {
+        case .voices:
+            let voice = voices[indexPath.row]
+            content.text = voice.name
+            content.secondaryText = detail(voice)
+            let isChosen = !usesPi && voice.identifier == Speaker.chosenVoice()?.identifier
+            cell.accessoryType = isChosen ? .checkmark : .none
+        case .pi:
+            content.text = "Use the Pi's voice"
+            cell.accessoryType = usesPi ? .checkmark : .none
+        default:
+            content.text = Settings.address.absoluteString
+            cell.accessoryType = .disclosureIndicator
+        }
+        cell.contentConfiguration = content
+        return cell
+    }
+
+    override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        tableView.deselectRow(at: indexPath, animated: true)
+        switch Section(rawValue: indexPath.section) {
+        case .voices:
+            let voice = voices[indexPath.row]
+            Settings.voice = voice.identifier
+            speaker.sample(voice)
+            tableView.reloadData()
+        case .pi:
+            speaker.stopSample()
+            Settings.voice = Settings.piVoice
+            tableView.reloadData()
+        default:
+            askForAddress()
+        }
+    }
+
+    private func detail(_ voice: AVSpeechSynthesisVoice) -> String {
+        let region = Locale(identifier: voice.language).region
+            .flatMap { Locale.current.localizedString(forRegionCode: $0.identifier) } ?? voice.language
+        switch voice.quality {
+        case .premium: return region + ", Premium"
+        case .enhanced: return region + ", Enhanced"
+        default: return region
+        }
+    }
+
+    // MARK: Address
+
+    private func askForAddress() {
+        let alert = UIAlertController(
+            title: "AI Box address", message: "Usually \(Settings.defaultAddress)", preferredStyle: .alert)
+        alert.addTextField { field in
+            field.text = Settings.address.absoluteString
+            field.keyboardType = .URL
+            field.autocapitalizationType = .none
+            field.autocorrectionType = .no
+        }
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Save", style: .default) { [weak self, weak alert] _ in
+            guard let self = self,
+                  let address = Settings.address(from: alert?.textFields?.first?.text ?? ""),
+                  address != Settings.address
+            else { return }
+            Settings.address = address
+            self.addressChanged = true
+            self.tableView.reloadData()
+        })
+        present(alert, animated: true)
+    }
+}
