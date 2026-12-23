@@ -1,6 +1,7 @@
 // Runs inside Pibot's page before the page's own code.
-// It replaces the browser's speech with the iPhone's own voices, so the page
-// from the Pi works unchanged. The app puts `window.__pibotSetup` in front of this.
+// 1. It replaces the browser's speech with the voices on this iPhone.
+// 2. It offers the page what the phone can do: pibotApp.ask('camera.read') and so on.
+// The app puts `window.__pibotSetup` in front of this.
 (function () {
   'use strict';
 
@@ -12,7 +13,8 @@
   var queue = [];
   var nextId = 1;
   var paused = false;
-  var START_LIMIT = 8000; // a big voice can be slow to load the first time
+  var listeners = {};
+  var START_LIMIT = 12000; // a big voice can be slow to load the first time
 
   function send(message) {
     window.webkit.messageHandlers.pibot.postMessage(message);
@@ -136,7 +138,7 @@
   Object.defineProperty(window, 'speechSynthesis', { value: synthesis, configurable: true });
   Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: PibotUtterance, configurable: true, writable: true });
 
-  // With an iPhone voice chosen, don't ask the Pi to make sound. The page
+  // With a voice on this phone chosen, don't ask the Pi to make sound. The page
   // already falls back to the phone's voice when this request fails.
   var realFetch = window.fetch;
   window.fetch = function (input, init) {
@@ -145,17 +147,33 @@
       var url = new URL(isRequest ? input.url : String(input), location.href);
       var method = ((init && init.method) || (isRequest && input.method) || 'GET').toUpperCase();
       if (method === 'POST' && url.origin === location.origin && url.pathname === '/voice') {
-        return Promise.reject(new TypeError('Speaking with the iPhone voice'));
+        return Promise.reject(new TypeError('Speaking with a voice on this phone'));
       }
     }
     return realFetch.apply(window, arguments);
   };
 
-  // For the app, and for a settings button in the page later on.
   Object.defineProperty(window, 'pibotApp', {
     value: Object.freeze({
-      version: 1,
+      version: 2,
+      can: Object.freeze(setup.can || {}),
       settings: function () { send({ type: 'settings' }); },
+
+      // Ask the phone to do something. Gives a promise; it fails with { error: 'plain words' }.
+      ask: function (type, details) {
+        return window.webkit.messageHandlers.pibotAsk
+          .postMessage({ type: type, details: details || {} })
+          .then(function (answer) { return answer || {}; }, function (e) {
+            throw { error: String((e && e.message) || e || '') };
+          });
+      },
+
+      // Hear about things that happen by themselves: 'listen', 'alarm', 'sound', 'face', 'file', 'loud', 'stopped'.
+      on: function (name, listener) { listeners[name] = listener; },
+      fire: function (name, details) {
+        if (typeof listeners[name] === 'function') listeners[name](details || {});
+      },
+
       event: function (id, type) {
         var at = find(id);
         if (at < 0) return;

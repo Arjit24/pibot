@@ -9,8 +9,8 @@
 	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
 	<key>CFBundleName</key><string>Pibot</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
-	<key>CFBundleShortVersionString</key><string>1.0</string>
-	<key>CFBundleVersion</key><string>1</string>
+	<key>CFBundleShortVersionString</key><string>2.0</string>
+	<key>CFBundleVersion</key><string>2</string>
 	<key>CFBundleSupportedPlatforms</key><array><string>iPhoneOS</string></array>
 	<key>DTPlatformName</key><string>iphoneos</string>
 	<key>LSRequiresIPhoneOS</key><true/>
@@ -35,6 +35,31 @@
 	</dict>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Pibot lives on the AI Box in your home. The app finds it over your Wi-Fi.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>So you can hold a button and talk to Pibot.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>To turn what you say into text on this phone, without the internet.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>To read letters, labels and recipes aloud, and to follow your face if you turn that on. Pictures never leave the phone.</string>
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key><string>Something to read</string>
+			<key>CFBundleTypeRole</key><string>Viewer</string>
+			<key>LSHandlerRank</key><string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.adobe.pdf</string>
+				<string>org.idpf.epub-container</string>
+				<string>public.plain-text</string>
+				<string>public.html</string>
+				<string>public.image</string>
+				<string>org.openxmlformats.wordprocessingml.document</string>
+				<string>net.daringfireball.markdown</string>
+			</array>
+		</dict>
+	</array>
+	<key>LSSupportsOpeningDocumentsInPlace</key><false/>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key><true/>

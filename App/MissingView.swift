@@ -13,6 +13,16 @@ final class MissingView: UIView {
         }
     }
 
+    /// The next reminder, because the phone still rings without the Pi.
+    var next: Alarms.Alarm? {
+        didSet {
+            guard let next = next else { return reminder.text = nil }
+            let day = Date(timeIntervalSince1970: next.due)
+            reminder.text = "Still set: \(next.label), " + day.formatted(date: Calendar.current.isDateInToday(day) ? .omitted : .abbreviated, time: .shortened)
+        }
+    }
+
+    private let reminder = UILabel()
     private let tryAgain = UIButton(configuration: .filled())
 
     override init(frame: CGRect) {
@@ -34,10 +44,14 @@ final class MissingView: UIView {
         settings.configuration?.title = "Settings"
         settings.addAction(UIAction { [weak self] _ in self?.onSettings?() }, for: .touchUpInside)
 
-        let stack = UIStackView(arrangedSubviews: [title, help, tryAgain, settings, permission])
+        reminder.font = .preferredFont(forTextStyle: .headline)
+        reminder.numberOfLines = 0
+        reminder.textAlignment = .center
+
+        let stack = UIStackView(arrangedSubviews: [title, help, reminder, tryAgain, settings, permission])
         stack.axis = .vertical
         stack.spacing = 16
-        stack.setCustomSpacing(28, after: help)
+        stack.setCustomSpacing(24, after: reminder)
         stack.setCustomSpacing(4, after: tryAgain)
         stack.translatesAutoresizingMaskIntoConstraints = false
         addSubview(stack)

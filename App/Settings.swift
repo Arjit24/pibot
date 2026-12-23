@@ -2,10 +2,20 @@ import Foundation
 
 /// What the app remembers on this phone.
 enum Settings {
+    #if SELFTEST
+    static let defaultAddress = "http://127.0.0.1:8095"
+    #else
     static let defaultAddress = "http://aibox.local:8095"
+    #endif
 
     /// Stands for "let the Pi make the voice" in the saved choice.
     static let piVoice = "pi"
+
+    /// Stands for the voice inside the app.
+    static let ownVoice = "own"
+
+    /// Stands for "always use the listening model inside the app".
+    static let ownEar = "own"
 
     private static let store = UserDefaults.standard
 
@@ -16,7 +26,13 @@ enum Settings {
         set { store.set(newValue.absoluteString, forKey: "address") }
     }
 
-    /// An iPhone voice identifier, `piVoice`, or nil when nothing was chosen yet.
+    /// `ownEar`, or nil to let Apple's recognition try first when it works offline.
+    static var ear: String? {
+        get { store.string(forKey: "ear") }
+        set { store.set(newValue, forKey: "ear") }
+    }
+
+    /// An iPhone voice identifier, `ownVoice`, `piVoice`, or nil when nothing was chosen yet.
     static var voice: String? {
         get { store.string(forKey: "voice") }
         set { store.set(newValue, forKey: "voice") }

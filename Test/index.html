@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Pibot test page</title></head><body>
+<h1>Pibot test page</h1>
+<script>
+// Stands in for the Pi's page, and asks the app for each thing it offers.
+(async function () {
+  var ask = function (t, d) { return pibotApp.ask(t, d); };
+  var check = function (name, ok, detail) { return ask('test.check', { name: 'page: ' + name, ok: !!ok, detail: String(detail === undefined ? '' : detail) }); };
+  var wait = function (ms) { return new Promise(function (y) { setTimeout(y, ms); }); };
+  try {
+    await check('version', pibotApp.version === 2 && pibotApp.can.listen && pibotApp.can.camera, JSON.stringify(pibotApp.can));
+    var phone = await ask('device'); await check('device', phone.heat, JSON.stringify(phone));
+    var error = ''; await ask('no.such.thing').catch(function (e) { error = e.error; }); await check('plain errors', /can't do that yet/.test(error), error);
+    await ask('buzz', { kind: 'good' }); await ask('screen.set', { brightness: 0.1 }); await ask('screen.restore');
+    var empty = await ask('file.waiting'); await check('no file waiting', !empty.name);
+    var done = await ask('alarms.done'); await check('reports', Array.isArray(done.done));
+
+    var voices = speechSynthesis.getVoices(); await check('voices', voices.length > 0, voices.length);
+    var spoken = await new Promise(function (y) {
+      var u = new SpeechSynthesisUtterance('Hello from the test page. This is the second sentence.'), began = 0, loud = 0;
+      pibotApp.on('loud', function (e) { loud = Math.max(loud, e.level); });
+      u.onstart = function () { began = Date.now(); };
+      u.onend = function () { y({ ms: Date.now() - began, loud: loud }); };
+      u.onerror = function (e) { y({ error: e.error }); };
+      speechSynthesis.speak(u); setTimeout(function () { y({ error: 'too slow' }); }, 25000);
+    });
+    await check('speaks with its own voice', spoken.ms > 1500 && spoken.loud > 0.1, JSON.stringify(spoken));
+    var stopped = await new Promise(function (y) {
+      var u = new SpeechSynthesisUtterance('This one gets stopped before it can finish, because someone tapped the screen.');
+      u.onstart = function () { speechSynthesis.cancel(); }; u.onerror = function (e) { y(e.error); }; u.onend = function () { y('ended'); };
+      speechSynthesis.speak(u); setTimeout(function () { y('too slow'); }, 15000);
+    });
+    await check('can be interrupted', stopped === 'interrupted', stopped);
+
+    var heard = null; pibotApp.on('alarm', function (e) { heard = e; }); await ask('test.ring'); await wait(200);
+    await check('hears about alarms', heard && heard.alarms[0].label === 'Tea' && heard.alarms[0].due === 5, JSON.stringify(heard));
+    var blocked = false; await fetch('/voice', { method: 'POST' }).catch(function () { blocked = true; }); await check('the Pi makes no voice', blocked);
+    var sound = await ask('sound.play', { url: '/tone.wav', effect: true, volume: 0.2 }); await check('sound from the Pi', sound.seconds > 0, sound.seconds);
+    await ask('sound.stop');
+  } catch (e) { await check('no surprises', false, e && (e.error || e.message || e)); }
+  ask('test.done');
+})();
+</script></body></html>
