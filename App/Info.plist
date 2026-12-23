@@ -3,11 +3,11 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDevelopmentRegion</key><string>en</string>
-	<key>CFBundleDisplayName</key><string>Nori</string>
-	<key>CFBundleExecutable</key><string>Nori</string>
-	<key>CFBundleIdentifier</key><string>io.github.arjit24.nori</string>
+	<key>CFBundleDisplayName</key><string>Pibot</string>
+	<key>CFBundleExecutable</key><string>Pibot</string>
+	<key>CFBundleIdentifier</key><string>io.github.arjit24.pibot</string>
 	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-	<key>CFBundleName</key><string>Nori</string>
+	<key>CFBundleName</key><string>Pibot</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
 	<key>CFBundleShortVersionString</key><string>1.0</string>
 	<key>CFBundleVersion</key><string>1</string>
@@ -34,7 +34,7 @@
 		</dict>
 	</dict>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Nori lives on the AI Box in your home. The app finds it over your Wi-Fi.</string>
+	<string>Pibot lives on the AI Box in your home. The app finds it over your Wi-Fi.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key><true/>

@@ -22,7 +22,7 @@ final class MissingView: UIView {
         let title = label("Can't find the AI Box", .title1)
         let help = label("Check that it's on, and that this phone is on your home Wi-Fi.", .body)
         let permission = label(
-            "First time here? The phone also has to allow it: Settings > Nori > Local Network.", .footnote)
+            "First time here? The phone also has to allow it: Settings > Pibot > Local Network.", .footnote)
         permission.textColor = .secondaryLabel
 
         tryAgain.configuration?.title = "Try again"

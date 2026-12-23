@@ -1,7 +1,7 @@
 import AVFoundation
 import UIKit
 
-/// Choose who speaks for Nori, and where the Pi is.
+/// Choose who speaks for Pibot, and where the Pi is.
 final class SettingsViewController: UITableViewController {
     /// Called when the screen closes. True when the address was changed.
     var onClose: ((Bool) -> Void)?
@@ -15,7 +15,7 @@ final class SettingsViewController: UITableViewController {
     init(speaker: Speaker) {
         self.speaker = speaker
         super.init(style: .insetGrouped)
-        title = "Nori settings"
+        title = "Pibot settings"
         navigationItem.rightBarButtonItem = UIBarButtonItem(
             systemItem: .done, primaryAction: UIAction { [weak self] _ in self?.dismiss(animated: true) })
     }

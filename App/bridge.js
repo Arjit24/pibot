@@ -1,11 +1,11 @@
-// Runs inside Nori's page before the page's own code.
+// Runs inside Pibot's page before the page's own code.
 // It replaces the browser's speech with the iPhone's own voices, so the page
-// from the Pi works unchanged. The app puts `window.__noriSetup` in front of this.
+// from the Pi works unchanged. The app puts `window.__pibotSetup` in front of this.
 (function () {
   'use strict';
 
-  var setup = window.__noriSetup || {};
-  delete window.__noriSetup;
+  var setup = window.__pibotSetup || {};
+  delete window.__pibotSetup;
 
   var speaker = setup.speaker || 'phone'; // 'phone' or 'pi'
   var voices = [];
@@ -15,7 +15,7 @@
   var START_LIMIT = 8000; // a big voice can be slow to load the first time
 
   function send(message) {
-    window.webkit.messageHandlers.nori.postMessage(message);
+    window.webkit.messageHandlers.pibot.postMessage(message);
   }
 
   function setVoices(list) {
@@ -62,7 +62,7 @@
     watch();
   }
 
-  class NoriUtterance extends EventTarget {
+  class PibotUtterance extends EventTarget {
     constructor(text) {
       super();
       this.text = text === undefined ? '' : String(text);
@@ -76,7 +76,7 @@
     }
   }
 
-  class NoriSynthesis extends EventTarget {
+  class PibotSynthesis extends EventTarget {
     constructor() { super(); this.onvoiceschanged = null; }
     get speaking() { return queue.length > 0; }
     get pending() { return queue.length > 1; }
@@ -84,7 +84,7 @@
     getVoices() { return voices.slice(); }
 
     speak(utterance) {
-      if (!(utterance instanceof NoriUtterance)) throw new TypeError('Not an utterance');
+      if (!(utterance instanceof PibotUtterance)) throw new TypeError('Not an utterance');
       if (!utterance.text.trim()) { // the page "speaks" a blank to unlock sound in Safari
         setTimeout(function () { fire(utterance, 'start'); fire(utterance, 'end'); });
         return;
@@ -130,11 +130,11 @@
     }
   }
 
-  var synthesis = new NoriSynthesis();
+  var synthesis = new PibotSynthesis();
   setVoices(setup.voices);
 
   Object.defineProperty(window, 'speechSynthesis', { value: synthesis, configurable: true });
-  Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: NoriUtterance, configurable: true, writable: true });
+  Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: PibotUtterance, configurable: true, writable: true });
 
   // With an iPhone voice chosen, don't ask the Pi to make sound. The page
   // already falls back to the phone's voice when this request fails.
@@ -152,7 +152,7 @@
   };
 
   // For the app, and for a settings button in the page later on.
-  Object.defineProperty(window, 'noriApp', {
+  Object.defineProperty(window, 'pibotApp', {
     value: Object.freeze({
       version: 1,
       settings: function () { send({ type: 'settings' }); },

@@ -106,7 +106,7 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate {
         return min(max(result, AVSpeechUtteranceMinimumSpeechRate), fastest)
     }
 
-    /// Lets Nori be heard even when the phone's side switch is on silent, and
+    /// Lets Pibot be heard even when the phone's side switch is on silent, and
     /// mixes with the page's own sounds so alarms aren't cut off.
     private func useSpeaker() {
         let session = AVAudioSession.sharedInstance()

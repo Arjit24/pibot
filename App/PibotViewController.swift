@@ -2,8 +2,8 @@ import AVFoundation
 import UIKit
 import WebKit
 
-/// Nori's page from the Pi, full screen, with a plain message when the Pi can't be found.
-final class NoriViewController: UIViewController {
+/// Pibot's page from the Pi, full screen, with a plain message when the Pi can't be found.
+final class PibotViewController: UIViewController {
     private let speaker = Speaker()
     private let missing = MissingView()
     private var webView: WKWebView!
@@ -17,7 +17,7 @@ final class NoriViewController: UIViewController {
         view.backgroundColor = .systemBackground
 
         speaker.onEvent = { [weak self] id, event in
-            self?.webView.evaluateJavaScript("window.noriApp && noriApp.event(\(id), '\(event)')")
+            self?.webView.evaluateJavaScript("window.pibotApp && pibotApp.event(\(id), '\(event)')")
         }
 
         makeWebView()
@@ -57,8 +57,8 @@ final class NoriViewController: UIViewController {
         let setup = WKWebViewConfiguration()
         setup.allowsInlineMediaPlayback = true
         setup.mediaTypesRequiringUserActionForPlayback = [] // alarms must ring without a tap first
-        setup.applicationNameForUserAgent = "NoriApp/1"
-        setup.userContentController.add(self, name: "nori")
+        setup.applicationNameForUserAgent = "PibotApp/1"
+        setup.userContentController.add(self, name: "pibot")
 
         webView = WKWebView(frame: .zero, configuration: setup)
         webView.navigationDelegate = self
@@ -79,7 +79,7 @@ final class NoriViewController: UIViewController {
         let scripts = webView.configuration.userContentController
         scripts.removeAllUserScripts()
         scripts.addUserScript(WKUserScript(
-            source: "window.__noriSetup = \(voiceSetup());\n" + bridge,
+            source: "window.__pibotSetup = \(voiceSetup());\n" + bridge,
             injectionTime: .atDocumentStart,
             forMainFrameOnly: true))
     }
@@ -122,7 +122,7 @@ final class NoriViewController: UIViewController {
 
     private func tellPageAboutVoice() {
         addBridge() // for the next time the page reloads itself
-        webView.evaluateJavaScript("window.noriApp && noriApp.update(\(voiceSetup()))")
+        webView.evaluateJavaScript("window.pibotApp && pibotApp.update(\(voiceSetup()))")
     }
 
     // MARK: Settings
@@ -148,7 +148,7 @@ final class NoriViewController: UIViewController {
 
 // MARK: - Messages from the page
 
-extension NoriViewController: WKScriptMessageHandler {
+extension PibotViewController: WKScriptMessageHandler {
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
         guard message.frameInfo.isMainFrame,
               let body = message.body as? [String: Any],
@@ -176,15 +176,15 @@ extension NoriViewController: WKScriptMessageHandler {
 
 // MARK: - Loading
 
-extension NoriViewController: WKNavigationDelegate {
+extension PibotViewController: WKNavigationDelegate {
     func webView(
         _ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
         decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void
     ) {
-        // The app shows Nori and nothing else.
+        // The app shows Pibot and nothing else.
         let url = action.request.url
-        let isNori = url?.host == Settings.address.host && url?.port == Settings.address.port
-        decisionHandler(isNori ? .allow : .cancel)
+        let isPibot = url?.host == Settings.address.host && url?.port == Settings.address.port
+        decisionHandler(isPibot ? .allow : .cancel)
     }
 
     func webView(
@@ -232,7 +232,7 @@ extension NoriViewController: WKNavigationDelegate {
 
 // MARK: - Pop-ups from the page, which a web view leaves out by default
 
-extension NoriViewController: WKUIDelegate {
+extension PibotViewController: WKUIDelegate {
     func webView(
         _ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String,
         initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping @MainActor () -> Void
@@ -255,7 +255,7 @@ extension NoriViewController: WKUIDelegate {
     }
 }
 
-extension NoriViewController: UIGestureRecognizerDelegate {
+extension PibotViewController: UIGestureRecognizerDelegate {
     func gestureRecognizer(
         _ gestureRecognizer: UIGestureRecognizer,
         shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer
