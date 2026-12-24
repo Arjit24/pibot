@@ -17,12 +17,15 @@ jobs:
     # Has Xcode 26, the last one that can target iOS 16 phones. The Intel Macs are used
     # because GitHub was short of the newer ones (macos-26) and builds sat waiting.
     # The simulator is too slow on those, so only the test uses a newer one.
-    runs-on: ${{ inputs.test && 'macos-26' || 'macos-26-intel' }}
+    runs-on: ${{ inputs.test && 'macos-15' || 'macos-26-intel' }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Use Xcode 26
+        run: |
+          echo "DEVELOPER_DIR=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)/Contents/Developer" >> "$GITHUB_ENV"
       - run: xcodebuild -version
       - if: inputs.test
         run: ./test.sh
