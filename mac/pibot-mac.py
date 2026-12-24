@@ -274,7 +274,8 @@ class Player:
             self.move(job, skips - names.index(found), names)  # Music had the album in a different order
         self.show(job)
         there = self.hand_over()
-        now = playing("set player position to 0")
+        now = self.rewind()
+        self.turn_up()
         self.looked = time.time()
         self.show(job, step="playing", speaker="pibot" if there else "mac", title=now["title"] or title,
                   artist=now["artist"] or pick["artistName"], album=now["album"] or pick.get("collectionName", ""))
@@ -288,8 +289,25 @@ class Player:
                 break
             time.sleep(0.5)
         use_speakers(there or self.before["speakers"])
-        music("set sound volume to (item 1 of argv as integer)", self.before["volume"] or 50)
         return bool(there)
+
+    def turn_up(self):
+        music("set sound volume to (item 1 of argv as integer)", self.before["volume"] or 50)
+
+    def rewind(self):
+        """Back to the start of the song. Music refuses this while a song is still loading, and that's no reason to give up."""
+        for n in range(10):
+            now = playing("try\nset player position to 0\nend try")
+            if now["title"] and now["at"] < 1.5:
+                return now
+            time.sleep(0.4)
+        if now["title"] and now["at"] > 4:  # the button that goes to the start of the song, or to the one before if it's there already
+            after = playing("try\nback track\nend try\ndelay 0.6")
+            if after["title"] == now["title"]:
+                return after
+            now = playing("try\nnext track\nend try\ndelay 0.6")
+        print("rewind: started %d seconds in" % now["at"], flush=True)
+        return now
 
     def nudge(self):
         """Pibot hears nothing, so choose its speaker again."""
@@ -297,16 +315,18 @@ class Player:
         use_speakers([n for n, is_mac, _ in speakers() if is_mac])
         time.sleep(0.7)
         self.hand_over()
-        music("set player position to 0\nplay")
+        self.rewind()
+        self.turn_up()
+        music("play")
 
     def open_album(self, job, link, album, listing):
-        run("open", link)
+        run("open", "-g", link)  # behind the other windows, so it doesn't get in the way
         began, again = time.time(), False
         while True:
             waited = time.time() - began
             if waited > 35:
                 raise Problem("Music on your Mac opened the album but didn't start it. Is it signed in to Apple Music?")
-            if waited > 9 and not again:  # the first try can get lost while Music is still starting
+            if waited > 9 and not again:  # the first try can get lost while Music is still starting, or because it's in the background
                 again = True
                 run("open", link)
             time.sleep(0.35)
@@ -370,7 +390,7 @@ end repeat""" % verb, some)
                 return
             if what == "nudge":
                 return self.nudge()
-            verb = {"pause": "pause", "play": "play", "next": "next track", "previous": "previous track", "again": "set player position to 0\nplay"}.get(what)
+            verb = {"pause": "pause", "play": "play", "next": "next track", "previous": "previous track", "again": "try\nset player position to 0\nend try\nplay"}.get(what)
             if verb:
                 music(verb)
         self.looked = 0.0
