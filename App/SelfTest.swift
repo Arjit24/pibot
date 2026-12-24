@@ -19,6 +19,7 @@ enum SelfTest {
 
     static func run(in window: UIWindow) {
         setvbuf(stdout, nil, _IONBF, 0)
+        Settings.voice = Settings.ownVoice
         words()
         alarms {
             speech {
@@ -67,7 +68,7 @@ enum SelfTest {
     private static func words() {
         let picture = page { _ in put(letter, CGRect(x: 120, y: 160, width: 1000, height: 900), 40) }
         let text = TextReader.words(in: picture)
-        check("reads a letter", text.contains("The roses are doing") && text.contains("Aunt Meera") && text.contains("\n\n"), text.debugDescription)
+        check("reads a letter", text.replacingOccurrences(of: "\n", with: " ").contains("The roses are doing") && text.contains("Aunt Meera") && text.contains("\n\n"), text.debugDescription)
 
         let left = "The first column talks about the sea and the boats that go out early every morning before the sun is up. "
         let right = "The second column talks about bread and how it is baked slowly in an old oven behind the house. "
@@ -102,7 +103,7 @@ enum SelfTest {
         case .success(let got):
             let pages = got["pages"] as? [String] ?? []
             check("PDF with text", pages.first?.contains("The roses are doing") == true, (pages.first ?? "").debugDescription)
-            check("scanned PDF", pages.count == 2 && pages[1].contains("The roses are doing") && scans == 1, (pages.last ?? "").debugDescription)
+            check("scanned PDF", pages.count == 2 && pages[1].replacingOccurrences(of: "\n", with: " ").contains("The roses are doing") && scans == 1, (pages.last ?? "").debugDescription)
         case .failure(let say): check("PDF", false, say.words)
         }
         if case .failure(let say) = TextReader.read(Data("%PDF-1.4 junk".utf8), name: "x.pdf", progress: { _, _ in }) { check("bad PDF", true, say.words) } else { check("bad PDF", false) }

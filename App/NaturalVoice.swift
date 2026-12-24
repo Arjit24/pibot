@@ -52,7 +52,7 @@ final class NaturalVoice: NSObject, AVAudioPlayerDelegate {
         OfflineSpeech.say(next, speed: job.speed) { [weak self] wav in
             guard let self = self, self.turn == mine else { return }
             self.isMaking = false
-            if let wav = wav { self.ready.append(wav) } else if !job.started, self.jobs.first?.left.isEmpty == true, self.ready.isEmpty {
+            if let wav = wav { self.ready.append(wav) } else if let now = self.jobs.first, !now.started, now.left.isEmpty, self.ready.isEmpty {
                 return self.finish("error")
             }
             self.playNext()

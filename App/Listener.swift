@@ -8,7 +8,7 @@ final class Listener {
     var onPartial: ((String) -> Void)?
     var onLevel: ((Double) -> Void)?
 
-    private let engine = AVAudioEngine()
+    private var engine = AVAudioEngine()
     private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var task: SFSpeechRecognitionTask?
@@ -38,10 +38,13 @@ final class Listener {
     private static let off = Say("I can't use the microphone. Allow it on the phone: Settings > Pibot > Microphone.")
 
     /// Asks about Apple's recognition only when this phone can do it without the internet.
+    private var shouldAskApple: Bool {
+        Settings.ear != Settings.ownEar && recognizer?.supportsOnDeviceRecognition == true
+            && SFSpeechRecognizer.authorizationStatus() == .notDetermined
+    }
+
     private func askApple(_ done: @escaping () -> Void) {
-        guard Settings.ear != Settings.ownEar, recognizer?.supportsOnDeviceRecognition == true,
-              SFSpeechRecognizer.authorizationStatus() == .notDetermined
-        else { return done() }
+        guard shouldAskApple else { return done() }
         SFSpeechRecognizer.requestAuthorization { _ in onMain(done) }
     }
 
@@ -63,6 +66,9 @@ final class Listener {
                 self.askApple { done(.failure(Say("Now hold the button, and talk."))) }
                 OfflineSpeech.warmUpEar()
             case .success(true):
+                if self.shouldAskApple {
+                    return self.askApple { done(.failure(Say("Now hold the button, and talk."))) }
+                }
                 do {
                     try self.begin(hints)
                     done(.success([:]))
@@ -103,6 +109,7 @@ final class Listener {
             }
         }
 
+        engine = AVAudioEngine() // a fresh one always knows the microphone's current format
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0,

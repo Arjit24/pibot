@@ -8,6 +8,7 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate {
     var onLevel: ((Double) -> Void)? { didSet { natural.onLevel = onLevel } }
 
     private let natural = NaturalVoice()
+    private let trial = NaturalVoice() // for trying it in the settings
 
     private let synthesizer = AVSpeechSynthesizer()
     private let sampler = AVSpeechSynthesizer() // for trying voices in the settings
@@ -85,13 +86,11 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate {
     /// The same, for the voice inside the app.
     func sampleOwn() {
         stopSample()
-        natural.stop()
-        natural.resume()
-        natural.speak(id: -1, text: "Hello! This is how I sound. I live inside the app.", rate: 1, volume: 1)
+        trial.speak(id: -1, text: "Hello! This is how I sound. I live inside the app.", rate: 1, volume: 1)
     }
 
     func stopSample() {
-        natural.skip(id: -1)
+        trial.stop()
         if sampler.isSpeaking { sampler.stopSpeaking(at: .immediate) }
     }
 

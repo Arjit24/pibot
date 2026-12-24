@@ -15,6 +15,7 @@ final class PibotViewController: UIViewController {
     private let ring = RingView()
     private var waitingFile: URL?
     private var pickDone: Answer?
+    private var isRingSeen = false
     private var webView: WKWebView!
     private var retry: Timer?
     private var isLoaded = false
@@ -35,7 +36,7 @@ final class PibotViewController: UIViewController {
         faces.onFace = { [weak self] x, y, seen in self?.tell("face", ["x": x, "y": y, "seen": seen]) }
         faces.onStop = { [weak self] why in self?.tell("stopped", ["what": "face", "why": why]) }
 
-        view.addSubview(volume.view)
+        volume.host = view
         makeWebView()
 
         missing.onRetry = { [weak self] in self?.load() }
@@ -93,7 +94,6 @@ final class PibotViewController: UIViewController {
         webView.allowsLinkPreview = false
         webView.scrollView.bounces = false
         webView.scrollView.contentInsetAdjustmentBehavior = .never
-        webView.scrollView.isScrollEnabled = false
         webView.isOpaque = false
         webView.backgroundColor = .systemBackground
         fill(webView)
@@ -175,13 +175,23 @@ final class PibotViewController: UIViewController {
 
     private func rang(_ list: [Alarms.Alarm]) {
         sounds.quieter(true)
+        isRingSeen = false
         if isLoaded {
+            // If the page doesn't show it, for example because it's stuck, the app does.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 7) { [weak self] in
+                guard let self = self, !self.isRingSeen, !self.alarms.ringing.isEmpty else { return }
+                self.showRing(self.alarms.ringing)
+            }
             tell("alarm", ["alarms": list.map { ["id": $0.id, "label": $0.label, "kind": $0.kind, "due": $0.ref] as [String: Any] }])
         } else {
-            ring.show(list)
-            ring.isHidden = false
-            if UIScreen.main.brightness < 0.4 { phone.setBrightness(0.6) }
+            showRing(list)
         }
+    }
+
+    private func showRing(_ list: [Alarms.Alarm]) {
+        ring.show(list)
+        ring.isHidden = false
+        if UIScreen.main.brightness < 0.4 { phone.setBrightness(0.6) }
     }
 
     private func quieted() {
@@ -311,6 +321,9 @@ extension PibotViewController: WKScriptMessageHandlerWithReply {
         case "alarms.set": alarms.set(details["alarms"] as? [[String: Any]] ?? [], done: done)
         case "alarms.stop":
             alarms.stop(snooze: Int(details.number("snooze") ?? 0))
+            done(.success([:]))
+        case "alarms.seen":
+            isRingSeen = true
             done(.success([:]))
         case "alarms.done": done(.success(["done": alarms.reports()]))
         case "alarms.clear":

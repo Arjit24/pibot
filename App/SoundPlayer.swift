@@ -123,7 +123,9 @@ final class SoundPlayer: NSObject {
 
 /// The phone's own volume. Used only so that an alarm can be heard when the phone was turned all the way down.
 final class PhoneVolume {
-    let view = MPVolumeView(frame: CGRect(x: -300, y: -300, width: 10, height: 10))
+    /// The volume control has to be on a screen to work. It's only there while it's needed.
+    weak var host: UIView?
+    private let view = MPVolumeView(frame: CGRect(x: -300, y: -300, width: 10, height: 10))
     private var before: Float?
 
     private var slider: UISlider? { view.subviews.compactMap { $0 as? UISlider }.first }
@@ -132,11 +134,18 @@ final class PhoneVolume {
         let now = AVAudioSession.sharedInstance().outputVolume
         guard now < least, before == nil else { return }
         before = now
-        slider?.value = least
+        host?.addSubview(view)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+            if self?.before != nil { self?.slider?.value = least }
+        }
     }
 
     func putBack() {
-        if let before = before { slider?.value = before }
+        guard let old = before else { return }
         before = nil
+        slider?.value = old
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+            if self?.before == nil { self?.view.removeFromSuperview() }
+        }
     }
 }
